@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>TRENDSHIP — The Future Wears Itself</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,800;0,9..144,900;1,9..144,300;1,9..144,700&family=DM+Mono:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet"/>
+<style>
+/* ── 루트 팔레트: CSS 커스텀 프로퍼티 하나로 전체 교체 ── */
+:root{
+  --c: #ff3d87;       /* accent */
+  --bg: #0d000d;      /* deep bg */
+  --mid: #180012;     /* surface */
+  --fg: #f0e4f0;      /* foreground text */
+  --alpha: rgba(255,61,135,.12);
+  transition: --c .8s, --bg .8s;
+}
+
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:auto}
+body{background:var(--bg);color:var(--fg);overflow-x:hidden;
+  font-family:'DM Mono',monospace;transition:background 0.9s ease}
+
+/* WebGL — 히어로에서만 고정, 이후 absolute로 흐름 따름 */
+#gl{position:fixed;inset:0;z-index:0;width:100%;height:100%;
+  pointer-events:none;transition:opacity .6s}
+
+/* ── NAV ── */
+nav{position:fixed;top:0;left:0;right:0;z-index:50;
+  display:flex;justify-content:space-between;align-items:center;
+  padding:20px 40px;mix-blend-mode:difference}
+.logo{font-family:'Fraunces',serif;font-size:18px;font-weight:900;
+  letter-spacing:.06em;color:#fff;text-decoration:none}
+.nav-cats{display:flex;gap:0;list-style:none}
+.nav-cats button{background:none;border:none;color:rgba(255,255,255,.45);
+  font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.35em;
+  text-transform:uppercase;cursor:pointer;padding:8px 16px;
+  transition:color .2s}
+.nav-cats button:hover,.nav-cats button.active{color:#fff}
+
+/* ── HERO — GSAP가 이 섹션을 고정시킴 ── */
+#hero{position:relative;z-index:2;height:100vh;display:flex;
+  flex-direction:column;justify-content:flex-end;padding:0 40px 60px;
+  pointer-events:none}
+.hero-eyebrow{font-size:10px;letter-spacing:.5em;text-transform:uppercase;
+  color:var(--c);margin-bottom:20px;opacity:.8}
+
+/* CSS clamp() — 모든 화면에서 오버사이즈 텍스트 자동 스케일링 */
+.display{font-family:'Fraunces',serif;font-weight:900;
+  font-size:clamp(72px,14vw,200px);line-height:.88;letter-spacing:-.04em;
+  color:var(--fg);text-shadow:0 0 120px var(--alpha)}
+.display em{font-style:italic;font-weight:300;color:var(--c)}
+.hero-sub{margin-top:28px;font-size:clamp(12px,1.2vw,16px);
+  color:rgba(240,228,240,.4);max-width:360px;line-height:1.8;font-weight:300}
+.scroll-cue{margin-top:32px;font-size:10px;letter-spacing:.4em;
+  text-transform:uppercase;color:rgba(255,255,255,.25);
+  animation:fadeInOut 2.8s ease-in-out infinite}
+@keyframes fadeInOut{0%,100%{opacity:.15}50%{opacity:.7}}
+
+/* ── 스크롤 높이 공간 (GSAP pin 트리거 + 섹션들) ── */
+#pin-trigger{height:200vh;position:relative;z-index:2}
+#sections{position:relative;z-index:10}
+
+/* ── EDITORIAL 섹션들 ── */
+.editorial{
+  min-height:100vh;display:flex;align-items:center;
+  background:var(--bg);position:relative;overflow:hidden;
+  padding:120px 40px;transition:background 0.9s ease
+}
+/* 각 섹션이 자체 팔레트를 가짐 */
+.editorial[data-p="digital"]{--c:#00f0ff;--bg:#020c18;--mid:#040f1e;--alpha:rgba(0,240,255,.1)}
+.editorial[data-p="body"]   {--c:#ff3d87;--bg:#12000a;--mid:#1a000e;--alpha:rgba(255,61,135,.1)}
+.editorial[data-p="space"]  {--c:#a855f7;--bg:#070012;--mid:#0e0020;--alpha:rgba(168,85,247,.1)}
+.editorial[data-p="chaos"]  {--c:#c8ff00;--bg:#070900;--mid:#0d1000;--alpha:rgba(200,255,0,.1)}
+.editorial[data-p="void"]   {--c:#c0c0c0;--bg:#080808;--mid:#101010;--alpha:rgba(192,192,192,.1)}
+
+.editorial::before{content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse 60% 80% at 80% 50%, var(--alpha), transparent);
+  pointer-events:none}
+
+.ed-inner{max-width:1200px;width:100%;margin:0 auto;
+  display:grid;grid-template-columns:1fr 1fr;gap:80px;align-items:center}
+@media(max-width:760px){.ed-inner{grid-template-columns:1fr;gap:40px}}
+
+.ed-left{}
+.ed-meta{display:flex;align-items:baseline;gap:16px;margin-bottom:32px}
+.ed-num{font-family:'Fraunces',serif;font-size:clamp(80px,12vw,160px);font-weight:900;
+  line-height:1;color:var(--c);opacity:.18;position:absolute;left:36px;top:60px}
+.ed-cat{font-size:10px;letter-spacing:.5em;text-transform:uppercase;color:var(--c);
+  border:1px solid var(--c);padding:5px 14px;border-radius:40px}
+.ed-year{font-size:10px;letter-spacing:.3em;color:rgba(240,228,240,.3)}
+
+.ed-h{font-family:'Fraunces',serif;font-weight:800;
+  font-size:clamp(36px,5.5vw,74px);line-height:1.0;letter-spacing:-.02em;
+  color:var(--fg);margin-bottom:28px}
+.ed-h em{font-style:italic;font-weight:300;color:var(--c)}
+.ed-lead{font-size:clamp(14px,1.3vw,17px);line-height:1.85;
+  color:rgba(240,228,240,.55);font-weight:300;max-width:440px}
+.ed-tags{margin-top:28px;display:flex;gap:8px;flex-wrap:wrap}
+.tag{font-size:10px;letter-spacing:.25em;text-transform:uppercase;
+  padding:5px 14px;border-radius:40px;
+  border:1px solid rgba(240,228,240,.15);color:rgba(240,228,240,.4)}
+
+.ed-right{display:flex;flex-direction:column;gap:24px}
+.ed-stat{border-top:1px solid rgba(240,228,240,.1);padding-top:24px}
+.stat-val{font-family:'Fraunces',serif;font-size:clamp(36px,4vw,56px);
+  font-weight:900;color:var(--c);letter-spacing:-.02em}
+.stat-label{font-size:11px;letter-spacing:.3em;text-transform:uppercase;
+  color:rgba(240,228,240,.4);margin-top:4px}
+.ed-quote{border-left:2px solid var(--c);padding-left:20px;margin-top:12px}
+.ed-quote p{font-family:'Fraunces',serif;font-style:italic;font-weight:300;
+  font-size:clamp(18px,2vw,26px);line-height:1.5;color:rgba(240,228,240,.7)}
+
+/* reveal 상태 (Intersection Observer) */
+.ed-inner{opacity:0;transform:translateY(40px);
+  transition:opacity .9s ease, transform .9s ease}
+.editorial.visible .ed-inner{opacity:1;transform:translateY(0)}
+
+/* ── 진행 바 ── */
+.progress-bar{position:fixed;bottom:0;left:0;height:2px;z-index:60;
+  background:var(--c);width:0;transition:background .8s,width .05s linear}
+
+/* ── FOOTER ── */
+footer{position:relative;z-index:10;background:#000;
+  padding:80px 40px;display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:32px}
+.foot-logo{font-family:'Fraunces',serif;font-size:clamp(40px,8vw,100px);
+  font-weight:900;letter-spacing:-.03em;color:rgba(255,255,255,.08)}
+.foot-info{font-size:11px;letter-spacing:.25em;color:rgba(255,255,255,.25);line-height:2}
+
+/* ── 로더 ── */
+#ldr{position:fixed;inset:0;z-index:100;background:#0d000d;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.5em;
+  text-transform:uppercase;color:rgba(255,61,135,.4);
+  transition:opacity 1.2s}
+</style>
+</head>
+<body>
+
+<canvas id="gl"></canvas>
+<div class="progress-bar" id="prog"></div>
+<div id="ldr">aurora loading</div>
+
+<nav>
+  <a class="logo" href="#">TRENDSHIP</a>
+  <ul class="nav-cats">
+    <li><button onclick="jumpTo('s-digital')">Digital</button></li>
+    <li><button onclick="jumpTo('s-body')">Body</button></li>
+    <li><button onclick="jumpTo('s-space')">Space</button></li>
+    <li><button onclick="jumpTo('s-chaos')">Chaos</button></li>
+    <li><button onclick="jumpTo('s-void')">Void</button></li>
+  </ul>
+</nav>
+
+<!-- HERO — GSAP가 이 구간을 핀 고정 -->
+<div id="pin-trigger">
+  <section id="hero">
+    <p class="hero-eyebrow">2026 Trend Forecast</p>
+    <h1 class="display">TREND<br><em>SHIP</em></h1>
+    <p class="hero-sub">The future doesn't announce itself. It dresses first. Scroll through the 5 macro-trends rewriting culture.</p>
+    <p class="scroll-cue">↓ scroll to enter</p>
+  </section>
+</div>
+
+<!-- EDITORIAL SECTIONS — Intersection Observer가 각 섹션을 화면에 보일 때 활성화 -->
+<div id="sections">
+
+  <section class="editorial" id="s-digital" data-p="digital">
+    <span class="ed-num">01</span>
+    <div class="ed-inner">
+      <div class="ed-left">
+        <div class="ed-meta"><span class="ed-cat">Digital</span><span class="ed-year">2026</span></div>
+        <h2 class="ed-h">The algorithm<br>is the <em>trend</em></h2>
+        <p class="ed-lead">AI가 스타일을 예측하는 시대가 끝났다. 이제 AI가 스타일을 생성한다. 크리에이터의 역할은 편집자로 진화했고, 플랫폼은 신체가 됐다.</p>
+        <div class="ed-tags">
+          <span class="tag">Generative</span>
+          <span class="tag">Real-time</span>
+          <span class="tag">Hyper-personal</span>
+        </div>
+      </div>
+      <div class="ed-right">
+        <div class="ed-stat"><div class="stat-val">340%</div><div class="stat-label">AI-generated fashion content growth YoY</div></div>
+        <div class="ed-stat"><div class="stat-val">72M</div><div class="stat-label">creators using generative styling tools</div></div>
+        <div class="ed-quote"><p>"The most viral look of 2026 was designed by no one."</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="editorial" id="s-body" data-p="body">
+    <span class="ed-num">02</span>
+    <div class="ed-inner">
+      <div class="ed-left">
+        <div class="ed-meta"><span class="ed-cat">Body</span><span class="ed-year">2026</span></div>
+        <h2 class="ed-h">Skin as the<br><em>last canvas</em></h2>
+        <p class="ed-lead">패션은 몸 위로 올라갔다. 피부 질감, 바이오-액세서리, 웨어러블 센서가 스타일의 언어가 됐다. 진짜 몸이 가장 래디컬한 선언이다.</p>
+        <div class="ed-tags">
+          <span class="tag">Bio-fashion</span>
+          <span class="tag">Wearable tech</span>
+          <span class="tag">Post-clothing</span>
+        </div>
+      </div>
+      <div class="ed-right">
+        <div class="ed-stat"><div class="stat-val">$8.4B</div><div class="stat-label">bio-wearable market by Q4 2026</div></div>
+        <div class="ed-stat"><div class="stat-val">61%</div><div class="stat-label">Gen Z preferring body-based expression over apparel</div></div>
+        <div class="ed-quote"><p>"The garment is optional. The body is mandatory."</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="editorial" id="s-space" data-p="space">
+    <span class="ed-num">03</span>
+    <div class="ed-inner">
+      <div class="ed-left">
+        <div class="ed-meta"><span class="ed-cat">Space</span><span class="ed-year">2026</span></div>
+        <h2 class="ed-h">Dressing for<br><em>gravity</em></h2>
+        <p class="ed-lead">궤도 여행이 현실이 되면서 우주복 미학이 하이패션으로 침투했다. 마찰 없는 소재, 무중력 실루엣, 생존을 위한 디자인.</p>
+        <div class="ed-tags">
+          <span class="tag">Zero-G</span>
+          <span class="tag">Utility-luxury</span>
+          <span class="tag">Survival-chic</span>
+        </div>
+      </div>
+      <div class="ed-right">
+        <div class="ed-stat"><div class="stat-val">12</div><div class="stat-label">major houses launching orbital collections</div></div>
+        <div class="ed-stat"><div class="stat-val">2031</div><div class="stat-label">projected year of first orbital fashion week</div></div>
+        <div class="ed-quote"><p>"Gravity is the last dress code we haven't broken."</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="editorial" id="s-chaos" data-p="chaos">
+    <span class="ed-num">04</span>
+    <div class="ed-inner">
+      <div class="ed-left">
+        <div class="ed-meta"><span class="ed-cat">Chaos</span><span class="ed-year">2026</span></div>
+        <h2 class="ed-h">Ugly is the<br><em>new quiet</em></h2>
+        <p class="ed-lead">정제된 미니멀리즘에 대한 반동. 클래시, 과잉, 의도적 충돌. 보기 불편한 것이 가장 정직한 것이 되는 시대의 미학.</p>
+        <div class="ed-tags">
+          <span class="tag">Anti-aesthetic</span>
+          <span class="tag">Maximalist clash</span>
+          <span class="tag">Ugly-core</span>
+        </div>
+      </div>
+      <div class="ed-right">
+        <div class="ed-stat"><div class="stat-val">+890%</div><div class="stat-label">'ugly-fashion' search volume since Jan 2026</div></div>
+        <div class="ed-stat"><div class="stat-val">44%</div><div class="stat-label">buyers choosing deliberately 'off' pieces</div></div>
+        <div class="ed-quote"><p>"Taste is a gatekeeping tool. Chaos is the door."</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="editorial" id="s-void" data-p="void">
+    <span class="ed-num">05</span>
+    <div class="ed-inner">
+      <div class="ed-left">
+        <div class="ed-meta"><span class="ed-cat">Void</span><span class="ed-year">2026</span></div>
+        <h2 class="ed-h">Nothing is<br><em>the statement</em></h2>
+        <p class="ed-lead">반소비, 비가시성, 침묵의 럭셔리. 로고 없는 검정, 구매 없는 존재, 소유 없는 스타일. 가장 급진적인 트렌드는 트렌드를 거부하는 것이다.</p>
+        <div class="ed-tags">
+          <span class="tag">Anti-trend</span>
+          <span class="tag">Silent luxury</span>
+          <span class="tag">De-consumption</span>
+        </div>
+      </div>
+      <div class="ed-right">
+        <div class="ed-stat"><div class="stat-val">−38%</div><div class="stat-label">luxury logo visibility among top 1% consumers</div></div>
+        <div class="ed-stat"><div class="stat-val">void</div><div class="stat-label">the only colorway that matters</div></div>
+        <div class="ed-quote"><p>"The loudest thing you can wear right now is nothing."</p></div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<footer>
+  <div class="foot-logo">TRENDSHIP</div>
+  <div class="foot-info">
+    <p>© 2026 Trendship Forecast Studio</p>
+    <p>Aurora ShaderMaterial · GSAP ScrollTrigger Pin</p>
+    <p>Intersection Observer · CSS Palette Switching</p>
+  </div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.11.4/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.11.4/ScrollTrigger.min.js"></script>
+<script>
+gsap.registerPlugin(ScrollTrigger);
+
+/* ════════════════════════════════════════════
+   THREE.JS — SPLINE-LIKE 오가닉 블롭 + 오로라 핑크
+   WebGL ShaderMaterial: 마우스 위치 반응 컬러 시프트
+   ════════════════════════════════════════════ */
+const canvas = document.getElementById('gl');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+renderer.setClearColor(0x000000, 0);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
+renderer.setSize(innerWidth, innerHeight);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(50, innerWidth/innerHeight, 0.1, 100);
+camera.position.set(0, 0, 6);
+
+/* 오가닉 블롭: ShaderMaterial with vertex noise displacement */
+const blobGeo = new THREE.IcosahedronGeometry(1.6, 5); // Spline-like smooth organic
+const blobMat = new THREE.ShaderMaterial({
+  uniforms: {
+    uTime:  { value: 0 },
+    uMouse: { value: new THREE.Vector2(0, 0) },
+    uCam:   { value: camera.position }
+  },
+  vertexShader: `
+    uniform float uTime;
+    varying vec3 vN;
+    varying vec3 vPos;
+
+    float hash(float n){ return fract(sin(n)*1e4); }
+    float noise(vec3 x){
+      vec3 s=vec3(110.,241.,171.);
+      vec3 i=floor(x); vec3 f=fract(x);
+      float n=dot(i,s);
+      vec3 u=f*f*(3.-2.*f);
+      return mix(
+        mix(mix(hash(n+dot(s,vec3(0,0,0))),hash(n+dot(s,vec3(1,0,0))),u.x),
+            mix(hash(n+dot(s,vec3(0,1,0))),hash(n+dot(s,vec3(1,1,0))),u.x),u.y),
+        mix(mix(hash(n+dot(s,vec3(0,0,1))),hash(n+dot(s,vec3(1,0,1))),u.x),
+            mix(hash(n+dot(s,vec3(0,1,1))),hash(n+dot(s,vec3(1,1,1))),u.x),u.y),u.z);
+    }
+    float fbm(vec3 p){
+      float v=0.,a=.5;
+      for(int i=0;i<5;i++){v+=a*noise(p);p*=2.;a*=.5;}
+      return v;
+    }
+    void main(){
+      vec3 p=position;
+      float n=fbm(p*1.4+uTime*.28)-.5;
+      float n2=fbm(p*2.1-uTime*.18)-.5;
+      p+=normal*(n*.42+n2*.22);
+      vN=normalize(normalMatrix*normal);
+      vPos=(modelMatrix*vec4(p,1.)).xyz;
+      gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+    }`,
+  fragmentShader: `
+    uniform vec2 uMouse;
+    uniform float uTime;
+    uniform vec3 uCam;
+    varying vec3 vN;
+    varying vec3 vPos;
+    void main(){
+      /* 오로라 핑크 컬러 시프트 — 마우스 위치에 반응 */
+      vec3 pink   = vec3(1.,.24,.53);
+      vec3 purple = vec3(.66,.1,.95);
+      vec3 cyan   = vec3(0.,.8,1.);
+      vec3 coral  = vec3(1.,.5,.6);
+      vec3 gold   = vec3(1.,.8,.2);
+
+      float mx = uMouse.x*.5+.5;
+      float my = uMouse.y*.5+.5;
+      float t  = uTime*.35;
+
+      float n  = vN.y*.5+.5;
+      float nx = vN.x*.5+.5;
+
+      vec3 col = mix(pink, purple, mx);
+      col = mix(col, cyan,   n*(my*.7+.15));
+      col = mix(col, coral,  sin(t+nx*3.)*.25+.12);
+      col = mix(col, gold,   pow(mx,3.)*.3);
+
+      /* 프레넬 엣지 글로우 */
+      vec3 view = normalize(uCam-vPos);
+      float fr = pow(1.-max(0.,dot(view,vN)),2.2);
+      col += fr * pink * 2.2;
+
+      /* 림 라이트 */
+      col += max(0.,dot(vN,normalize(vec3(-1.,1.,1.))))*vec3(.4,.1,.6)*.5;
+
+      gl_FragColor = vec4(col, .82);
+    }`,
+  transparent: true,
+  depthWrite: false,
+  side: THREE.DoubleSide
+});
+
+const blob = new THREE.Mesh(blobGeo, blobMat);
+scene.add(blob);
+
+/* 외부 글로우 레이어 */
+const glowMesh = new THREE.Mesh(
+  new THREE.IcosahedronGeometry(2.0, 2),
+  new THREE.MeshBasicMaterial({
+    color: 0xff3d87, transparent:true, opacity:.04,
+    side:THREE.BackSide, depthWrite:false, blending:THREE.AdditiveBlending
+  })
+);
+scene.add(glowMesh);
+
+/* 내부 포인트 라이트 */
+const pLight = new THREE.PointLight(0xff3d87, 2.5, 8);
+scene.add(pLight);
+scene.add(new THREE.AmbientLight(0x220033, 0.8));
+
+/* 리사이즈 */
+addEventListener('resize', ()=>{
+  renderer.setSize(innerWidth,innerHeight);
+  camera.aspect=innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+});
+
+/* 마우스 */
+let mx=0, my=0, tmx=0, tmy=0;
+addEventListener('mousemove', e=>{
+  tmx = (e.clientX/innerWidth)*2-1;
+  tmy = -((e.clientY/innerHeight)*2-1);
+});
+
+/* ════════════════════════════════════════════
+   GSAP SCROLLTRIGGER — 헤드라인 고정 + 블롭 독립 부상
+   창업자들이 미래에 피칭하는 느낌
+   ════════════════════════════════════════════ */
+const blobState = { y:0, rotY:0, scale:1, camZ:6 };
+
+// 헤드라인 핀 고정 (GSAP pin)
+gsap.to('#hero', {
+  scrollTrigger: {
+    trigger: '#pin-trigger',
+    start: 'top top',
+    end: 'bottom top',
+    pin: '#hero',
+    pinSpacing: false,
+    scrub: false,
+  }
+});
+
+// 블롭은 독립적으로 떠오름 — 헤드라인 위에 따로 뜬 것처럼
+gsap.to(blobState, {
+  y: 3.2, rotY: Math.PI*5, scale: 1.25, camZ: 5.5,
+  ease:'none',
+  scrollTrigger:{
+    trigger:'#pin-trigger', start:'top top', end:'bottom top',
+    scrub: 1.4
+  }
+});
+
+/* 섹션 진입 시 전체 팔레트 교체 (CSS custom property)
+   — Intersection Observer */
+const root = document.documentElement;
+const palettes = {
+  digital: {c:'#00f0ff', bg:'#020c18', alpha:'rgba(0,240,255,.12)'},
+  body:    {c:'#ff3d87', bg:'#12000a', alpha:'rgba(255,61,135,.12)'},
+  space:   {c:'#a855f7', bg:'#070012', alpha:'rgba(168,85,247,.12)'},
+  chaos:   {c:'#c8ff00', bg:'#070900', alpha:'rgba(200,255,0,.12)'},
+  void:    {c:'#c0c0c0', bg:'#080808', alpha:'rgba(192,192,192,.12)'},
+};
+
+function applyPalette(p){
+  const pal = palettes[p];
+  if(!pal) return;
+  root.style.setProperty('--c', pal.c);
+  root.style.setProperty('--bg', pal.bg);
+  root.style.setProperty('--alpha', pal.alpha);
+  // 블롭 포인트 라이트도 팔레트 색으로
+  const hex = parseInt(pal.c.replace('#',''), 16);
+  pLight.color.setHex(hex);
+}
+
+const observer = new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting && e.intersectionRatio > 0.4){
+      e.target.classList.add('visible');
+      applyPalette(e.target.dataset.p);
+    }
+  });
+}, { threshold:[0.4] });
+
+document.querySelectorAll('.editorial').forEach(s=>observer.observe(s));
+
+/* Nav 즉각 이동 (Next.js 라우터 프리페치 시뮬레이션 — 이미 DOM에 있음) */
+function jumpTo(id){
+  document.getElementById(id).scrollIntoView({behavior:'smooth'});
+}
+
+/* 스크롤 진행 바 */
+const prog = document.getElementById('prog');
+addEventListener('scroll', ()=>{
+  const max = document.body.scrollHeight - innerHeight;
+  prog.style.width = ((scrollY/max)*100).toFixed(1)+'%';
+  prog.style.background = getComputedStyle(root).getPropertyValue('--c').trim();
+});
+
+/* ════════════ 렌더 루프 ════════════ */
+const t0 = performance.now();
+function tick(){
+  requestAnimationFrame(tick);
+  const t = (performance.now()-t0)*.001;
+
+  // 마우스 스무딩
+  mx += (tmx-mx)*.06;
+  my += (tmy-my)*.06;
+
+  // 블롭 업데이트
+  blob.position.y    = blobState.y + Math.sin(t*.7)*.12;
+  blob.rotation.y    = blobState.rotY + t*.08 + mx*.25;
+  blob.rotation.x    = my*.18;
+  blob.scale.setScalar(blobState.scale + Math.sin(t*.5)*.03);
+  glowMesh.scale.copy(blob.scale);
+
+  // 유니폼 업데이트
+  blobMat.uniforms.uTime.value  = t;
+  blobMat.uniforms.uMouse.value.set(mx, my);
+  blobMat.uniforms.uCam.value.copy(camera.position);
+
+  // 내부 글로우 이동
+  pLight.position.set(
+    Math.sin(t*.9)*0.8,
+    blob.position.y + Math.cos(t*.6)*0.5,
+    Math.cos(t*.9)*0.8
+  );
+  pLight.intensity = 2.2 + Math.sin(t*1.4)*.8;
+
+  // 카메라 부드러운 드리프트
+  camera.position.z += (blobState.camZ - camera.position.z)*.04;
+  camera.position.x += (mx*.4 - camera.position.x)*.05;
+  camera.position.y += (my*.2 - camera.position.y)*.05;
+  camera.lookAt(0, blobState.y*.5, 0);
+
+  renderer.render(scene, camera);
+}
+
+// 로더 제거
+const ldr = document.getElementById('ldr');
+setTimeout(()=>{ ldr.style.opacity='0'; setTimeout(()=>ldr.remove(),1200); }, 700);
+tick();
+</script>
+</body>
+</html>
